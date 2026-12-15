@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Fixed
 - i2c: Fix FIFO level widths for non-default `FifoDepth`.
+- spi_host: Keep MOSI enabled through the final transmitted bit of a standard-mode TX-to-RX handoff (#13).
 
 ### Changed
 - Gate each peripheral behind a Bender target (`ot_gpio`, `ot_i2c`, `ot_rv_plic`, `ot_spi_host`). **Breaking:** dependent projects must now set the targets of the peripherals they use.

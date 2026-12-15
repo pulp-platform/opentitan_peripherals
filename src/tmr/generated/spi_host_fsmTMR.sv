@@ -1954,6 +1954,92 @@ module spi_host_fsmTMR
       end
     end
   end : gen_csb_gen
+  // When 'cmd_wr_en_q' deasserts, we need to stretch the enable used
+  // to drive sd_en_o[0] until the end of the bit period. This is because
+  // 'cmd_wr_en_q' can change up to 1/2 cycle before the end of the period
+  // (depending on cpol/cpha).
+  // The signal 'last_bit' is active in the final period, so use that to start
+  // stretching the enable, and 'byte_ending' marks the period end.
+  logic cmd_wr_en_last_bitA, cmd_wr_en_last_bitB, cmd_wr_en_last_bitC;
+  logic cmd_wr_en_last_bitVotedA, cmd_wr_en_last_bitVotedB, cmd_wr_en_last_bitVotedC;
+  logic cmd_wr_en_last_bitTmrErrorA;
+  logic cmd_wr_en_last_bitTmrErrorB;
+  logic cmd_wr_en_last_bitTmrErrorC;
+  tmrg_voter_ot #(.T(logic)) cmd_wr_en_last_bitVoterA (.inA(cmd_wr_en_last_bitA), .inB(cmd_wr_en_last_bitB), .inC(cmd_wr_en_last_bitC), .out(cmd_wr_en_last_bitVotedA), .tmrErr(cmd_wr_en_last_bitTmrErrorA));
+  tmrg_voter_ot #(.T(logic)) cmd_wr_en_last_bitVoterB (.inA(cmd_wr_en_last_bitA), .inB(cmd_wr_en_last_bitB), .inC(cmd_wr_en_last_bitC), .out(cmd_wr_en_last_bitVotedB), .tmrErr(cmd_wr_en_last_bitTmrErrorB));
+  tmrg_voter_ot #(.T(logic)) cmd_wr_en_last_bitVoterC (.inA(cmd_wr_en_last_bitA), .inB(cmd_wr_en_last_bitB), .inC(cmd_wr_en_last_bitC), .out(cmd_wr_en_last_bitVotedC), .tmrErr(cmd_wr_en_last_bitTmrErrorC));
+  // tmrg-sv: next value and write enable of the registers below (SEU repair)
+  logic cmd_wr_en_last_bitNextA;
+  logic cmd_wr_en_last_bitWeA;
+  always_comb begin
+    cmd_wr_en_last_bitWeA = 1'b0;
+    cmd_wr_en_last_bitNextA = cmd_wr_en_last_bitVotedA;
+    if (sw_rst_iA || &csb_oA) begin
+      cmd_wr_en_last_bitNextA = 1'b0; cmd_wr_en_last_bitWeA = 1'b1;
+    end else if (!stallA && byte_endingA) begin
+      cmd_wr_en_last_bitNextA = 1'b0; cmd_wr_en_last_bitWeA = 1'b1;
+    end else if (!stallA && cmd_wr_en_qVotedA && last_bitA &&
+                 ((state_qVotedA == InternalClkLow) || (state_qVotedA == InternalClkHigh))) begin
+      cmd_wr_en_last_bitNextA = 1'b1; cmd_wr_en_last_bitWeA = 1'b1;
+    end else begin // Stretching..
+      cmd_wr_en_last_bitNextA = cmd_wr_en_last_bitVotedA; cmd_wr_en_last_bitWeA = 1'b1;
+    end
+  end
+  always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) begin
+      cmd_wr_en_last_bitA <= 1'b0;
+    end else begin
+      if (cmd_wr_en_last_bitWeA | cmd_wr_en_last_bitTmrErrorA) cmd_wr_en_last_bitA <= cmd_wr_en_last_bitWeA ? cmd_wr_en_last_bitNextA : cmd_wr_en_last_bitVotedA;
+    end
+  end
+  // tmrg-sv: next value and write enable of the registers below (SEU repair)
+  logic cmd_wr_en_last_bitNextB;
+  logic cmd_wr_en_last_bitWeB;
+  always_comb begin
+    cmd_wr_en_last_bitWeB = 1'b0;
+    cmd_wr_en_last_bitNextB = cmd_wr_en_last_bitVotedB;
+    if (sw_rst_iB || &csb_oB) begin
+      cmd_wr_en_last_bitNextB = 1'b0; cmd_wr_en_last_bitWeB = 1'b1;
+    end else if (!stallB && byte_endingB) begin
+      cmd_wr_en_last_bitNextB = 1'b0; cmd_wr_en_last_bitWeB = 1'b1;
+    end else if (!stallB && cmd_wr_en_qVotedB && last_bitB &&
+                 ((state_qVotedB == InternalClkLow) || (state_qVotedB == InternalClkHigh))) begin
+      cmd_wr_en_last_bitNextB = 1'b1; cmd_wr_en_last_bitWeB = 1'b1;
+    end else begin // Stretching..
+      cmd_wr_en_last_bitNextB = cmd_wr_en_last_bitVotedB; cmd_wr_en_last_bitWeB = 1'b1;
+    end
+  end
+  always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) begin
+      cmd_wr_en_last_bitB <= 1'b0;
+    end else begin
+      if (cmd_wr_en_last_bitWeB | cmd_wr_en_last_bitTmrErrorB) cmd_wr_en_last_bitB <= cmd_wr_en_last_bitWeB ? cmd_wr_en_last_bitNextB : cmd_wr_en_last_bitVotedB;
+    end
+  end
+  // tmrg-sv: next value and write enable of the registers below (SEU repair)
+  logic cmd_wr_en_last_bitNextC;
+  logic cmd_wr_en_last_bitWeC;
+  always_comb begin
+    cmd_wr_en_last_bitWeC = 1'b0;
+    cmd_wr_en_last_bitNextC = cmd_wr_en_last_bitVotedC;
+    if (sw_rst_iC || &csb_oC) begin
+      cmd_wr_en_last_bitNextC = 1'b0; cmd_wr_en_last_bitWeC = 1'b1;
+    end else if (!stallC && byte_endingC) begin
+      cmd_wr_en_last_bitNextC = 1'b0; cmd_wr_en_last_bitWeC = 1'b1;
+    end else if (!stallC && cmd_wr_en_qVotedC && last_bitC &&
+                 ((state_qVotedC == InternalClkLow) || (state_qVotedC == InternalClkHigh))) begin
+      cmd_wr_en_last_bitNextC = 1'b1; cmd_wr_en_last_bitWeC = 1'b1;
+    end else begin // Stretching..
+      cmd_wr_en_last_bitNextC = cmd_wr_en_last_bitVotedC; cmd_wr_en_last_bitWeC = 1'b1;
+    end
+  end
+  always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) begin
+      cmd_wr_en_last_bitC <= 1'b0;
+    end else begin
+      if (cmd_wr_en_last_bitWeC | cmd_wr_en_last_bitTmrErrorC) cmd_wr_en_last_bitC <= cmd_wr_en_last_bitWeC ? cmd_wr_en_last_bitNextC : cmd_wr_en_last_bitVotedC;
+    end
+  end
   assign csb_oA = csb_qVotedA;
   assign csb_oB = csb_qVotedB;
   assign csb_oC = csb_qVotedC;
@@ -1963,8 +2049,8 @@ module spi_host_fsmTMR
     end else begin
       unique case (speed_oA)
         Standard: begin
-          // TODO @paulsc: We fixed this from 1'b1 before; is this fix still valid?
-          sd_en_oA[0]   = (cmd_wr_en_qTmrErrorA ? cmd_wr_en_qVotedA : cmd_wr_en_qA);
+          // Keep the output enabled through the final transmitted bit.
+          sd_en_oA[0]   = cmd_wr_en_qVotedA | cmd_wr_en_last_bitVotedA;
           sd_en_oA[1]   = 1'b0;
           sd_en_oA[3:2] = 2'b00;
         end
@@ -1988,8 +2074,8 @@ module spi_host_fsmTMR
     end else begin
       unique case (speed_oB)
         Standard: begin
-          // TODO @paulsc: We fixed this from 1'b1 before; is this fix still valid?
-          sd_en_oB[0]   = (cmd_wr_en_qTmrErrorB ? cmd_wr_en_qVotedB : cmd_wr_en_qB);
+          // Keep the output enabled through the final transmitted bit.
+          sd_en_oB[0]   = cmd_wr_en_qVotedB | cmd_wr_en_last_bitVotedB;
           sd_en_oB[1]   = 1'b0;
           sd_en_oB[3:2] = 2'b00;
         end
@@ -2013,8 +2099,8 @@ module spi_host_fsmTMR
     end else begin
       unique case (speed_oC)
         Standard: begin
-          // TODO @paulsc: We fixed this from 1'b1 before; is this fix still valid?
-          sd_en_oC[0]   = (cmd_wr_en_qTmrErrorC ? cmd_wr_en_qVotedC : cmd_wr_en_qC);
+          // Keep the output enabled through the final transmitted bit.
+          sd_en_oC[0]   = cmd_wr_en_qVotedC | cmd_wr_en_last_bitVotedC;
           sd_en_oC[1]   = 1'b0;
           sd_en_oC[3:2] = 2'b00;
         end
@@ -2038,7 +2124,7 @@ module spi_host_fsmTMR
   
   
   
-  assign tmrErrorA = |{bit_cntr_qTmrErrorA, bit_shifting_cpha0_qTmrErrorA, byte_cntr_cpha0_qTmrErrorA, byte_cntr_cpha1_qTmrErrorA, byte_ending_cpha0_qTmrErrorA, byte_starting_cpha0_qTmrErrorA, clk_cntr_qTmrErrorA, clkdiv_qTmrErrorA, cmd_len_qTmrErrorA, cmd_rd_en_qTmrErrorA, cmd_speed_qTmrErrorA, cmd_wr_en_qTmrErrorA, cpha_qTmrErrorA, cpol_qTmrErrorA, csaat_qTmrErrorA, csb_qTmrErrorA, csid_qTmrErrorA, csnidle_qTmrErrorA, csnlead_qTmrErrorA, csntrail_qTmrErrorA, full_cyc_qTmrErrorA, new_command_cpha1TmrErrorA, sample_en_q2TmrErrorA, sample_en_qTmrErrorA, segment_rd_en_cpha1TmrErrorA, speed_cpha1TmrErrorA, state_qTmrErrorA, u_sck_floptmrErrorA, wait_cntr_qTmrErrorA};
-  assign tmrErrorB = |{bit_cntr_qTmrErrorB, bit_shifting_cpha0_qTmrErrorB, byte_cntr_cpha0_qTmrErrorB, byte_cntr_cpha1_qTmrErrorB, byte_ending_cpha0_qTmrErrorB, byte_starting_cpha0_qTmrErrorB, clk_cntr_qTmrErrorB, clkdiv_qTmrErrorB, cmd_len_qTmrErrorB, cmd_rd_en_qTmrErrorB, cmd_speed_qTmrErrorB, cmd_wr_en_qTmrErrorB, cpha_qTmrErrorB, cpol_qTmrErrorB, csaat_qTmrErrorB, csb_qTmrErrorB, csid_qTmrErrorB, csnidle_qTmrErrorB, csnlead_qTmrErrorB, csntrail_qTmrErrorB, full_cyc_qTmrErrorB, new_command_cpha1TmrErrorB, sample_en_q2TmrErrorB, sample_en_qTmrErrorB, segment_rd_en_cpha1TmrErrorB, speed_cpha1TmrErrorB, state_qTmrErrorB, u_sck_floptmrErrorB, wait_cntr_qTmrErrorB};
-  assign tmrErrorC = |{bit_cntr_qTmrErrorC, bit_shifting_cpha0_qTmrErrorC, byte_cntr_cpha0_qTmrErrorC, byte_cntr_cpha1_qTmrErrorC, byte_ending_cpha0_qTmrErrorC, byte_starting_cpha0_qTmrErrorC, clk_cntr_qTmrErrorC, clkdiv_qTmrErrorC, cmd_len_qTmrErrorC, cmd_rd_en_qTmrErrorC, cmd_speed_qTmrErrorC, cmd_wr_en_qTmrErrorC, cpha_qTmrErrorC, cpol_qTmrErrorC, csaat_qTmrErrorC, csb_qTmrErrorC, csid_qTmrErrorC, csnidle_qTmrErrorC, csnlead_qTmrErrorC, csntrail_qTmrErrorC, full_cyc_qTmrErrorC, new_command_cpha1TmrErrorC, sample_en_q2TmrErrorC, sample_en_qTmrErrorC, segment_rd_en_cpha1TmrErrorC, speed_cpha1TmrErrorC, state_qTmrErrorC, u_sck_floptmrErrorC, wait_cntr_qTmrErrorC};
+  assign tmrErrorA = |{bit_cntr_qTmrErrorA, bit_shifting_cpha0_qTmrErrorA, byte_cntr_cpha0_qTmrErrorA, byte_cntr_cpha1_qTmrErrorA, byte_ending_cpha0_qTmrErrorA, byte_starting_cpha0_qTmrErrorA, clk_cntr_qTmrErrorA, clkdiv_qTmrErrorA, cmd_len_qTmrErrorA, cmd_rd_en_qTmrErrorA, cmd_speed_qTmrErrorA, cmd_wr_en_last_bitTmrErrorA, cmd_wr_en_qTmrErrorA, cpha_qTmrErrorA, cpol_qTmrErrorA, csaat_qTmrErrorA, csb_qTmrErrorA, csid_qTmrErrorA, csnidle_qTmrErrorA, csnlead_qTmrErrorA, csntrail_qTmrErrorA, full_cyc_qTmrErrorA, new_command_cpha1TmrErrorA, sample_en_q2TmrErrorA, sample_en_qTmrErrorA, segment_rd_en_cpha1TmrErrorA, speed_cpha1TmrErrorA, state_qTmrErrorA, u_sck_floptmrErrorA, wait_cntr_qTmrErrorA};
+  assign tmrErrorB = |{bit_cntr_qTmrErrorB, bit_shifting_cpha0_qTmrErrorB, byte_cntr_cpha0_qTmrErrorB, byte_cntr_cpha1_qTmrErrorB, byte_ending_cpha0_qTmrErrorB, byte_starting_cpha0_qTmrErrorB, clk_cntr_qTmrErrorB, clkdiv_qTmrErrorB, cmd_len_qTmrErrorB, cmd_rd_en_qTmrErrorB, cmd_speed_qTmrErrorB, cmd_wr_en_last_bitTmrErrorB, cmd_wr_en_qTmrErrorB, cpha_qTmrErrorB, cpol_qTmrErrorB, csaat_qTmrErrorB, csb_qTmrErrorB, csid_qTmrErrorB, csnidle_qTmrErrorB, csnlead_qTmrErrorB, csntrail_qTmrErrorB, full_cyc_qTmrErrorB, new_command_cpha1TmrErrorB, sample_en_q2TmrErrorB, sample_en_qTmrErrorB, segment_rd_en_cpha1TmrErrorB, speed_cpha1TmrErrorB, state_qTmrErrorB, u_sck_floptmrErrorB, wait_cntr_qTmrErrorB};
+  assign tmrErrorC = |{bit_cntr_qTmrErrorC, bit_shifting_cpha0_qTmrErrorC, byte_cntr_cpha0_qTmrErrorC, byte_cntr_cpha1_qTmrErrorC, byte_ending_cpha0_qTmrErrorC, byte_starting_cpha0_qTmrErrorC, clk_cntr_qTmrErrorC, clkdiv_qTmrErrorC, cmd_len_qTmrErrorC, cmd_rd_en_qTmrErrorC, cmd_speed_qTmrErrorC, cmd_wr_en_last_bitTmrErrorC, cmd_wr_en_qTmrErrorC, cpha_qTmrErrorC, cpol_qTmrErrorC, csaat_qTmrErrorC, csb_qTmrErrorC, csid_qTmrErrorC, csnidle_qTmrErrorC, csnlead_qTmrErrorC, csntrail_qTmrErrorC, full_cyc_qTmrErrorC, new_command_cpha1TmrErrorC, sample_en_q2TmrErrorC, sample_en_qTmrErrorC, segment_rd_en_cpha1TmrErrorC, speed_cpha1TmrErrorC, state_qTmrErrorC, u_sck_floptmrErrorC, wait_cntr_qTmrErrorC};
 endmodule
