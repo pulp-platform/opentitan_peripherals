@@ -1,0 +1,84 @@
+From 60aab2e593f9ce2a63335d2ac7b5cf2e48537cc4 Mon Sep 17 00:00:00 2001
+From: Kai Berszin <kberszin@iis.ee.ethz.ch>
+Date: Tue, 15 Dec 2026 14:48:53 +0100
+Subject: [PATCH] i2c: Fix FIFO level widths for non-default FifoDepth
+
+Assisted-by: Claude:claude-opus-5-5
+---
+ rtl/i2c_core.sv | 18 ++++++++++++------
+ 1 file changed, 12 insertions(+), 6 deletions(-)
+
+diff --git a/rtl/i2c_core.sv b/rtl/i2c_core.sv
+index 6f740b6..dfb20dc 100644
+--- a/rtl/i2c_core.sv
++++ b/rtl/i2c_core.sv
+@@ -119,6 +119,12 @@ module i2c_core import i2c_pkg::*;
+   logic        acq_fifo_wready;
+   logic [9:0]  acq_fifo_wdata;
+   logic [6:0]  acq_fifo_depth;
++  logic [prim_util_pkg::vbits(FifoDepth+1)-1:0] fmt_fifo_depth_raw, rx_fifo_depth_raw;
++  logic [prim_util_pkg::vbits(FifoDepth+1)-1:0] tx_fifo_depth_raw, acq_fifo_depth_raw;
++  assign fmt_fifo_depth = fmt_fifo_depth_raw;
++  assign rx_fifo_depth  = rx_fifo_depth_raw;
++  assign tx_fifo_depth  = tx_fifo_depth_raw;
++  assign acq_fifo_depth = acq_fifo_depth_raw;
+   logic        acq_fifo_rvalid;
+   logic        acq_fifo_rready;
+   logic [9:0]  acq_fifo_rdata;
+@@ -300,7 +306,7 @@ module i2c_core import i2c_pkg::*;
+     .wvalid_i(fmt_fifo_wvalid),
+     .wready_o(fmt_fifo_wready),
+     .wdata_i (fmt_fifo_wdata),
+-    .depth_o (fmt_fifo_depth),
++    .depth_o (fmt_fifo_depth_raw),
+     .rvalid_o(fmt_fifo_rvalid),
+     .rready_i(fmt_fifo_rready),
+     .rdata_o (fmt_fifo_rdata),
+@@ -321,7 +327,7 @@ module i2c_core import i2c_pkg::*;
+     .wvalid_i(rx_fifo_wvalid),
+     .wready_o(rx_fifo_wready),
+     .wdata_i (rx_fifo_wdata),
+-    .depth_o (rx_fifo_depth),
++    .depth_o (rx_fifo_depth_raw),
+     .rvalid_o(rx_fifo_rvalid),
+     .rready_i(rx_fifo_rready),
+     .rdata_o (rx_fifo_rdata),
+@@ -354,7 +360,7 @@ module i2c_core import i2c_pkg::*;
+     .wvalid_i(tx_fifo_wvalid),
+     .wready_o(tx_fifo_wready),
+     .wdata_i (tx_fifo_wdata),
+-    .depth_o (tx_fifo_depth),
++    .depth_o (tx_fifo_depth_raw),
+     .rvalid_o(tx_fifo_rvalid),
+     .rready_i(tx_fifo_rready),
+     .rdata_o (tx_fifo_rdata),
+@@ -379,7 +385,7 @@ module i2c_core import i2c_pkg::*;
+     .wvalid_i(acq_fifo_wvalid),
+     .wready_o(),
+     .wdata_i (acq_fifo_wdata),
+-    .depth_o (acq_fifo_depth),
++    .depth_o (acq_fifo_depth_raw),
+     .rvalid_o(acq_fifo_rvalid),
+     .rready_i(acq_fifo_rready),
+     .rdata_o (acq_fifo_rdata),
+@@ -439,7 +445,7 @@ module i2c_core import i2c_pkg::*;
+ 
+     .tx_fifo_rvalid_i        (tx_fifo_rvalid),
+     .tx_fifo_wvalid_i        (tx_fifo_wvalid),
+-    .tx_fifo_depth_i         (tx_fifo_depth),
++    .tx_fifo_depth_i         (tx_fifo_depth_raw),
+     .tx_fifo_rready_o        (tx_fifo_rready),
+     .tx_fifo_rdata_i         (tx_fifo_rdata),
+ 
+@@ -447,7 +453,7 @@ module i2c_core import i2c_pkg::*;
+     .acq_fifo_wvalid_o       (acq_fifo_wvalid),
+     .acq_fifo_wdata_o        (acq_fifo_wdata),
+     .acq_fifo_rdata_i        (acq_fifo_rdata),
+-    .acq_fifo_depth_i        (acq_fifo_depth),
++    .acq_fifo_depth_i        (acq_fifo_depth_raw),
+ 
+     .host_idle_o             (host_idle),
+     .target_idle_o           (target_idle),
+-- 
+2.55.0
+
