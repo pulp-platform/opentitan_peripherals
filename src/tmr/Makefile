@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Triplicated SPI host and I2C (spi_host_periphTMR, i2c_periphTMR), generated with tmrg-sv
-# (https://iis-git.ee.ethz.ch/kberszin/slang-tmrg, branch kberszin/cells-postfix cad9a983).
+# (https://iis-git.ee.ethz.ch/kberszin/slang-tmrg, branch kberszin/cells-postfix e2c21fba).
 #   make -C src/tmr    regenerate generated/ (checked in)
 # The sources are copied to $(BUILD) and the FIFO depths set there. Modules both IPs use are
 # emitted once and must be identical.
