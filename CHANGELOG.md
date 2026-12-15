@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Added
+- Add tmrg-sv triplicated I2C and SPI host with FIFO depth 8 (targets `ot_i2c_tmr`, `ot_spi_host_tmr`).
+
 ### Fixed
 - i2c: Fix FIFO level widths for non-default `FifoDepth`.
 
